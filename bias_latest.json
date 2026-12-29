@@ -1,0 +1,17 @@
+{
+  "updatedAt": "29.12.2026 08:55 CET",
+  "instrument": "MNQ1 / NAS100 / QQQ",
+  "spotPrice": 28233.25,
+  "ma200DistancePct": -1.38,
+  "vix": 15.43,
+  "realizedVol1m": 28.56,
+  "realYieldTrendBps": 14,
+  "termPremiumSpike": false,
+  "hySpreadWidening": true,
+  "bankReservesTrend": "flat",
+  "cesiLevel": 13,
+  "newsRegime": "good_is_bad",
+  "eventDay": "none",
+  "intradayEventDir": "neutral",
+  "notes": "HY-OAS 3.53% (1M: -24 Bp, 6M: +78 Bp) | 10Y Realzins 1M: +14 Bp | Kim-Wright TP 1M: -6 Bp | Fed Bankreserven 4W: -13.3 Mrd. USD (flat) | CESI-Proxy (Cu/Au): +13 | QQQ/10Y-Korr(20d): +0.00 -> good_is_bad"
+}
