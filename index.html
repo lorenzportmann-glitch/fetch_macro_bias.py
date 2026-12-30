@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="de" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Makro-Analyse Terminal — NAS100 / QQQ / MNQ1</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js via CDN für interaktive Grafiken -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30">
+  <!-- Haupt-Container -->
+  <div class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-sky-400 font-semibold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M22 12h-4l-3 9L9 3l-3 9H2" />
+          </svg>
+          Willer &amp; Saunders Macro Briefing
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-white mt-1">
+          Makro-Analyse Terminal — NAS100 / QQQ / MNQ1
+        </h1>
+        <p class="text-sm text-slate-400 mt-1">
+          Deine Live-Marktdaten verständlich erklärt anhand der Regeln aus <em>Trading Global Macro Markets</em>.
+        </p>
+      </div>
+
+      <!-- Aktions-Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-toggle-sync"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/60 text-indigo-200 text-sm font-medium transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          Auto-Sync
+        </button>
+
+        <button
+          id="btn-refresh"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition"
+        >
+          <svg id="icon-refresh" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" />
+          </svg>
+          Daten laden
+        </button>
+
+        <button
+          id="btn-toggle-editor"
+          type="button"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium transition"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+          </svg>
+          <span id="label-toggle-editor">Werte anpassen</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status-Leiste & Toast-Meldung -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-300">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+        <span id="live-status">Initialisiere Daten-Sync...</span>
+      </div>
+      <div id="toast-box" class="hidden items-center gap-1.5 text-emerald-400 font-medium"></div>
+    </div>
+
+    <!-- Aufklappbares Auto-Sync Panel -->
+    <section id="sync-panel" class="hidden bg-slate-900 border border-indigo-500/40 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-white">Auto-Sync Konfiguration (GitHub Pages / JSON-Feed)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Auf GitHub Pages funktioniert <code class="text-indigo-300">./bias_latest.json</code> automatisch ohne weitere Einrichtung. Du kannst hier aber auch eine beliebige andere Raw-URL eintragen.
+          </p>
+        </div>
+        <span id="last-sync-badge" class="hidden text-xs text-emerald-400 bg-emerald-950/50 border border-emerald-800/60 px-2.5 py-1 rounded-lg"></span>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-3">
+        <input
+          id="input-feed-url"
+          type="text"
+          value="./bias_latest.json"
+          placeholder="./bias_latest.json oder https://raw.githubusercontent.com/..."
+          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
+        />
+        <button
+          id="btn-save-sync"
+          type="button"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition shrink-0"
+        >
+          Speichern &amp; Laden
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+          <input id="chk-autoload" type="checkbox" checked class="rounded border-slate-600 bg-slate-950" />
+          Automatisch beim Öffnen der Website synchronisieren
+        </label>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="input-json-file" type="file" accept="application/json,.json" class="hidden" />
+          <button
+            id="btn-import-json"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition"
+          >
+            Lokale JSON importieren
+          </button>
+          <button
+            id="btn-demo-sync"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-sky-300 transition"
+          >
+            Test-Sync simulieren
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+      <button
+        data-tab="bias"
+        type="button"
+        class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition bg-white text-slate-950"
+      >
+        Makro-Briefing &amp; Daten
+      </button>
+      <button
+        data-tab="matrix"
+        type="button"
+        class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition bg-slate-900 text-slate-300 hover:bg-slate-800"
+      >
+        Kennzahlen-Eignung (Buch)
+      </button>
+      <button
+        data-tab="journal"
+        type="button"
+        class="tab-btn px-4 py-2 rounded-xl text-sm font-medium transition bg-slate-900 text-slate-300 hover:bg-slate-800"
+      >
+        Journal (<span id="journal-count">0</span>)
+      </button>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: MAKRO-BRIEFING, ROHDATEN, GRAFIKEN & FAZIT                  -->
+    <!-- ================================================================== -->
+    <main id="tab-bias" class="space-y-7">
+      <!-- Rohdaten-Prüfleiste -->
+      <section class="bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">
+            Aktuelle Rohdaten-Übersicht (<span id="raw-instrument">MNQ1 / NAS100 / QQQ</span>)
+          </span>
+          <span id="raw-sync-time" class="text-[11px] text-slate-400">Standardwerte aktiv</span>
+        </div>
+
+        <div id="raw-strip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs"></div>
+
+        <div id="raw-notes-box" class="hidden mt-3 text-[11px] text-slate-400 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2">
+          <strong class="text-slate-300">Pipeline-/Tages-Details:</strong> <span id="raw-notes-text"></span>
+        </div>
+      </section>
+
+      <!-- Aufklappbarer manueller Editor -->
+      <section id="manual-editor" class="hidden bg-slate-900 border border-amber-500/40 rounded-2xl p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-semibold text-white">Werte manuell überprüfen &amp; anpassen</h2>
+          <button id="btn-reset-defaults" type="button" class="text-xs text-slate-400 hover:text-white underline">
+            Reset auf Standard
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-instrument">Fokus-Kontrakt</label>
+            <select id="ed-instrument" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="MNQ1 / NAS100 / QQQ">MNQ1 / NAS100 / QQQ</option>
+              <option value="MNQ1 (Micro Nasdaq Futures)">MNQ1 (Micro Nasdaq Futures)</option>
+              <option value="NAS100 (CFD / Cash)">NAS100 (CFD / Cash)</option>
+              <option value="QQQ (ETF)">QQQ (ETF)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-spot">Spot / Referenzkurs</label>
+            <input id="ed-spot" type="number" step="0.5" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-ma200">200-DMA Distanz (%)</label>
+            <input id="ed-ma200" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-vix">VIX (Implizit)</label>
+            <input id="ed-vix" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-rv1m">1M Realized Vol</label>
+            <input id="ed-rv1m" type="number" step="0.1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-ry">Realzins-Trend (Bp/M)</label>
+            <input id="ed-ry" type="number" step="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-cesi">CESI / Proxy Level</label>
+            <input id="ed-cesi" type="number" step="1" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-regime">Good/Bad News Regime</label>
+            <select id="ed-regime" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="good_is_good">Good News = Good News</option>
+              <option value="bad_is_good">Bad News = Good News</option>
+              <option value="good_is_bad">Good News = Bad News</option>
+              <option value="recession_fear">Rezessions-Angst</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-reserves">Fed Bankreserven (4W)</label>
+            <select id="ed-reserves" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="up">Steigend (Bullish)</option>
+              <option value="flat">Seitwärts</option>
+              <option value="down">Fallend (Bearish)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-event">Makro-Event heute</label>
+            <select id="ed-event" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="none">Kein Major-Event</option>
+              <option value="fomc">FOMC / Fed-Entscheid</option>
+              <option value="nfp">Nonfarm Payrolls (NFP)</option>
+              <option value="tariff">Zoll- / Tarif-Schock</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1" for="ed-evdir">Event Intraday-Richtung</label>
+            <select id="ed-evdir" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="neutral">Neutral / Offen</option>
+              <option value="up">Stark Aufwärts</option>
+              <option value="down">Stark Abwärts</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5">
+          <label class="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+            <input id="ed-hy" type="checkbox" class="rounded border-slate-600 bg-slate-950" />
+            HY-Credit-Spreads weiten sich aus
+          </label>
+          <label class="inline-flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+            <input id="ed-tp" type="checkbox" class="rounded border-slate-600 bg-slate-950" />
+            Term-Premium-Schock (&gt;10 Bp)
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1" for="ed-notes">Eigene Tages-Notiz / Key Levels</label>
+          <textarea
+            id="ed-notes"
+            rows="2"
+            placeholder="z. B. Overnight High/Low, VWAP-Plan, NY-Open-Szenario..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- THEMA 1: MARKT-REGIME & TREND -->
+      <section class="space-y-3">
+        <div class="flex items-center gap-2 text-sm font-semibold text-sky-400 uppercase tracking-wider">
+          <span>1. Markt-Regime &amp; Trend</span>
+        </div>
+        <div id="group-regime" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- THEMA 2: VOLATILITÄT, PANIK & EVENTS -->
+      <section class="space-y-3">
+        <div class="flex items-center gap-2 text-sm font-semibold text-amber-400 uppercase tracking-wider">
+          <span>2. Volatilität, Panik &amp; Event-Katalysatoren</span>
+        </div>
+        <div id="group-vol" class="grid grid-cols-1 lg:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- THEMA 3: ZINSEN, CREDIT & LIQUIDITÄT -->
+      <section class="space-y-3">
+        <div class="flex items-center gap-2 text-sm font-semibold text-emerald-400 uppercase tracking-wider">
+          <span>3. Zinsen, Kreditmarkt &amp; Liquidität</span>
+        </div>
+        <div id="group-rates" class="grid grid-cols-1 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- GRAFIK: MAKRO-KRÄFTE-PROFIL -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Grafischer Überblick: Welche Makro-Kräfte ziehen heute?</h2>
+          <p class="text-xs text-slate-400">
+            Einzelbewertung jedes Buch-Faktors von -100 (starker Gegenwind) bis +100 (starker Rückenwind).
+          </p>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="driver-chart"></canvas>
+        </div>
+      </section>
+
+      <!-- AKTIVE WARNFLAGGEN -->
+      <section id="warnings-box" class="hidden bg-amber-950/35 border border-amber-700/60 rounded-2xl p-4 space-y-2">
+        <div class="text-sm font-semibold text-amber-300">Aktive Warnflaggen aus dem Buch-Regelwerk</div>
+        <ul id="warnings-list" class="space-y-1 text-xs text-amber-100/90 list-disc pl-4"></ul>
+      </section>
+
+      <!-- KOMPAKTES TAGES-BIAS FAZIT (GANZ UNTEN) -->
+      <footer id="conclusion-footer" class="rounded-2xl p-5 border flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <div id="conclusion-icon" class="p-2.5 rounded-xl bg-slate-950/70 border border-slate-800 shrink-0 mt-0.5"></div>
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Kompaktes Tages-Fazit</span>
+              <span id="conclusion-score" class="text-sm font-extrabold text-white"></span>
+              <span id="conclusion-conf" class="text-xs text-slate-300 bg-slate-950/70 px-2 py-0.5 rounded-lg border border-slate-800"></span>
+            </div>
+            <p id="conclusion-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed max-w-3xl"></p>
+          </div>
+        </div>
+
+        <button
+          id="btn-save-journal"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition shrink-0"
+        >
+          Im Journal speichern
+        </button>
+      </footer>
+    </main>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: KENNZAHLEN-EIGNUNG (BUCH-MATRIX)                            -->
+    <!-- ================================================================== -->
+    <section id="tab-matrix" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <h2 class="text-white font-semibold text-lg">
+        Eignung der Buch-Kennzahlen für den Tages-Bias (NAS100 / QQQ / MNQ1)
+      </h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <th class="py-3 pr-4">Kennzahl</th>
+              <th class="py-3 px-4">Eignung</th>
+              <th class="py-3 px-4">Horizont</th>
+              <th class="py-3 px-4">Score</th>
+              <th class="py-3 pl-4">Regel aus dem Buch</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-body" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: JOURNAL                                                     -->
+    <!-- ================================================================== -->
+    <section id="tab-journal" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-semibold text-white">Gespeicherte Tages-Bias Einträge</h2>
+        <button
+          id="btn-export-csv"
+          type="button"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition disabled:opacity-40"
+        >
+          CSV Export
+        </button>
+      </div>
+      <div id="journal-list" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONSTANTEN & BUCH-MATRIX (WILLER & SAUNDERS)
+    // =========================================================================
+    const BOOK_INDICATORS = [
+      {
+        name: 'Volatility Risk Premium (VIX vs. 1M Realized Vol)',
+        suitability: 'Sehr hoch (Taktisch / Dip-Buying)',
+        score: 92,
+        horizon: 'Intraday – 22 Tage',
+        rule: 'Hoher VRP (Implizite > Realisierte Vola) unterstützt Rebounds; VIX > 50 -> < 35 ist Rebound-Signal.'
+      },
+      {
+        name: '200-Tage-Linie (200-DMA & Distanz)',
+        suitability: 'Hoch (Trend-Filter / Tail-Schutz)',
+        score: 85,
+        horizon: 'Swing – Intraday Regime',
+        rule: 'Default-Bias ist Long über 200-DMA; Brüche reduzieren Risiko gegen Drawdowns.'
+      },
+      {
+        name: 'Event-Follow-Through (FOMC / NFP / Zölle)',
+        suitability: 'Hoch (Event-Tage)',
+        score: 82,
+        horizon: '1 – 10 Tage',
+        rule: 'FOMC-Tage haben positiven Drift; Abwärts-Momentum am FOMC-Tag wird oft gefadet.'
+      },
+      {
+        name: 'Credit Canary (HY-Spreads + VIX-Sprung)',
+        suitability: 'Hoch (Crash-/Pullback-Filter)',
+        score: 80,
+        horizon: 'Tage – Wochen',
+        rule: 'VIX-Sprung + ausweitende HY-Spreads warnen vor tieferen NAS100/QQQ-Rücksetzern.'
+      },
+      {
+        name: 'Realzinsen (10Y TIPS) & Term Premium',
+        suitability: 'Mittel-Hoch (Diskontierungs-Regime)',
+        score: 74,
+        horizon: 'Tage – Monate',
+        rule: 'Starke Anstiege bei Realzinsen (>14 Bp/M) oder Term Premium belasten Tech/Growth.'
+      },
+      {
+        name: 'CESI & Good-News/Bad-News-Korrelation',
+        suitability: 'Mittel (Reaktionsfunktion)',
+        score: 68,
+        horizon: 'Wochen',
+        rule: 'CESI > 0 + positive Korrelation = bestes Umfeld; Good-News-is-Bad-News bremst.'
+      },
+      {
+        name: 'Fed Bankreserven (4W-Trend)',
+        suitability: 'Mittel (Liquiditäts-Rückenwind)',
+        score: 65,
+        horizon: 'Wochen',
+        rule: 'Steigende Bankreserven stützen Tech/NDX (letzte Beine von Blasen sind liquiditätsgetrieben).'
+      },
+      {
+        name: 'CAPE / POLLS / Sahm-Rule',
+        suitability: 'Gering für Daily Bias (Filter/Konträr)',
+        score: 35,
+        horizon: 'Monate – Jahre',
+        rule: 'Bewertung (CAPE) & Sahm-Rule sind zu träge für den Tages-Bias; POLLS > 18 nur als Top-Warnung.'
+      }
+    ];
+
+    const DEFAULT_INPUTS = {
+      instrument: 'MNQ1 / NAS100 / QQQ',
+      spotPrice: 21450,
+      ma200DistancePct: 6.4,
+      vix: 15.8,
+      realizedVol1m: 12.1,
+      realYieldTrendBps: -4,
+      termPremiumSpike: false,
+      hySpreadWidening: false,
+      bankReservesTrend: 'up',
+      cesiLevel: 18,
+      newsRegime: 'good_is_good',
+      eventDay: 'none',
+      intradayEventDir: 'neutral',
+      notes: ''
+    };
+
+    // Anwendungszustand
+    const state = {
+      inputs: { ...DEFAULT_INPUTS },
+      activeTab: 'bias',
+      journal: [],
+      feedUrl: './bias_latest.json',
+      autoLoad: true,
+      lastSyncTime: '',
+      expandedCards: new Set()
+    };
+
+    let volChartInstance = null;
+    let driverChartInstance = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 2. HILFSFUNKTIONEN
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = '✓ ' + msg;
+      box.classList.remove('hidden');
+      box.classList.add('inline-flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+        box.classList.remove('inline-flex');
+      }, 3500);
+    }
+
+    function setLiveStatus(text) {
+      const el = document.getElementById('live-status');
+      if (el) el.textContent = text;
+    }
+
+    function getToneClasses(tone) {
+      if (tone === 'bull') return 'bg-emerald-950/70 text-emerald-300 border-emerald-700/60';
+      if (tone === 'bear') return 'bg-rose-950/70 text-rose-300 border-rose-700/60';
+      if (tone === 'warn') return 'bg-amber-950/70 text-amber-300 border-amber-700/60';
+      return 'bg-slate-800/80 text-slate-300 border-slate-700';
+    }
+
+    // =========================================================================
+    // 3. BIAS-BERECHNUNG & BUCH-BRIEFING (EXAKTE BUCH-LOGIK)
+    // =========================================================================
+    function computeMacroBias(inputs) {
+      const breakdown = [];
+      const warnings = [];
+
+      // A. 200-DMA
+      let maScore = 0;
+      if (inputs.ma200DistancePct > 12) {
+        maScore = 45;
+        warnings.push('Stark über 200-DMA (>12%): Überdehntes Momentum – auf Rücksetzer/Reversals achten.');
+      } else if (inputs.ma200DistancePct > 0) {
+        maScore = 75;
+      } else if (inputs.ma200DistancePct > -6) {
+        maScore = -45;
+      } else {
+        maScore = -85;
+        warnings.push('Deutlich unter 200-DMA: Erhöhtes Tail-Risiko im Regime-Filter.');
+      }
+      breakdown.push({ key: 'ma200', label: '200-DMA Trend', weight: 0.18, score: maScore });
+
+      // B. VRP (VIX vs. RV1M)
+      const vrp = inputs.vix - inputs.realizedVol1m;
+      let vrpScore = 0;
+      if (inputs.vix >= 50) {
+        vrpScore = 40;
+        warnings.push('VIX >= 50: Extrem-Volatilität; Buch-Regel empfiehlt erst bei Fall < 35 aggressiv zu kaufen.');
+      } else if (vrp >= 4) {
+        vrpScore = 80;
+      } else if (vrp >= 0) {
+        vrpScore = 30;
+      } else {
+        vrpScore = -35;
+      }
+      breakdown.push({ key: 'vrp', label: 'VRP (VIX - RV1M)', weight: 0.20, score: vrpScore });
+
+      // C. Credit Canary
+      let creditScore = 45;
+      if (inputs.hySpreadWidening && inputs.vix >= 22) {
+        creditScore = -95;
+        warnings.push('Credit Canary aktiv: HY-Spreads weiten sich bei erhöhtem VIX -> Downside-Bias für QQQ/MNQ1.');
+      } else if (inputs.hySpreadWidening) {
+        creditScore = -50;
+        warnings.push('HY-Spreads weiten sich aus: Frühwarnung für Tech/NAS100.');
+      }
+      breakdown.push({ key: 'credit', label: 'Credit Canary', weight: 0.15, score: creditScore });
+
+      // D. Realzinsen & Term Premium
+      let ratesScore = 0;
+      if (inputs.realYieldTrendBps > 12) ratesScore -= 65;
+      else if (inputs.realYieldTrendBps > 0) ratesScore -= 20;
+      else ratesScore += 55;
+      if (inputs.termPremiumSpike) {
+        ratesScore -= 40;
+        warnings.push('Term-Premium-Anstieg: Bewertungsdruck auf Duration-lastige Nasdaq/QQQ-Titel.');
+      }
+      ratesScore = Math.max(-100, Math.min(100, ratesScore));
+      breakdown.push({ key: 'rates', label: 'Realzinsen & TP', weight: 0.12, score: ratesScore });
+
+      // E. CESI & News-Regime
+      let regimeScore = 0;
+      if (inputs.newsRegime === 'good_is_good') regimeScore = inputs.cesiLevel >= 0 ? 80 : 35;
+      else if (inputs.newsRegime === 'bad_is_good') regimeScore = 45;
+      else if (inputs.newsRegime === 'good_is_bad') {
+        regimeScore = -55;
+        warnings.push('Good-News-is-Bad-News: Starke Daten können Renditen treiben und MNQ1 deckeln.');
+      } else {
+        regimeScore = -85;
+        warnings.push('Rezessions-/Wachstumsangst dominiert.');
+      }
+      breakdown.push({ key: 'regime', label: 'News-Regime & CESI', weight: 0.10, score: regimeScore });
+
+      // F. Fed Bankreserven
+      const liqScore = inputs.bankReservesTrend === 'up' ? 70 : inputs.bankReservesTrend === 'flat' ? 10 : -65;
+      breakdown.push({ key: 'liq', label: 'Fed Bankreserven', weight: 0.10, score: liqScore });
+
+      // G. Event-Tage
+      let eventScore = 0;
+      if (inputs.eventDay === 'fomc') {
+        eventScore = inputs.intradayEventDir === 'down' ? 45 : 65;
+        if (inputs.intradayEventDir === 'down') {
+          warnings.push('FOMC-Tag mit Abwärts-Momentum: Nach Willer/Saunders Down-Moves eher faden.');
+        }
+      } else if (inputs.eventDay === 'nfp') {
+        eventScore = inputs.intradayEventDir === 'down' ? -30 : 35;
+      } else if (inputs.eventDay === 'tariff') {
+        eventScore = -60;
+        warnings.push('Zoll-/Tarif-Schock: Kurzfristig meist Aktien-Gegenwind, oft aber schnelle Rebounds.');
+      }
+      breakdown.push({ key: 'event', label: 'Event-Follow-Through', weight: 0.15, score: eventScore });
+
+      const totalScore = breakdown.reduce((acc, item) => acc + item.score * item.weight, 0);
+      const roundedScore = Math.round(totalScore);
+      const variance = breakdown.reduce((acc, item) => acc + Math.pow(item.score - totalScore, 2), 0) / breakdown.length;
+      const confidence = Math.max(25, Math.min(96, Math.round(100 - Math.sqrt(variance) * 0.65)));
+
+      let label = 'NEUTRAL / RANGE';
+      let tone = 'neutral';
+      if (roundedScore >= 25) {
+        label = 'BULLISH BIAS';
+        tone = 'bull';
+      } else if (roundedScore <= -25) {
+        label = 'BEARISH BIAS';
+        tone = 'bear';
+      }
+
+      return { score: roundedScore, label, tone, confidence, breakdown, warnings, vrp };
+    }
+
+    function buildBookBriefing(inputs, bias) {
+      const vrp = inputs.vix - inputs.realizedVol1m;
+
+      // 1. 200-DMA
+      let maStatus = 'Trend intakt', maTone = 'bull', maText = '';
+      if (inputs.ma200DistancePct > 12) {
+        maStatus = 'Überdehnt Bullish';
+        maTone = 'warn';
+        maText = `Der Kurs liegt +${inputs.ma200DistancePct.toFixed(1)}% über der 200-DMA. Laut Buch gilt zwar „Winners keep winning“, aber starke Abstände über dem Trend erhöhen die Anfälligkeit für kurzfristige Rücksetzer.`;
+      } else if (inputs.ma200DistancePct > 0) {
+        maText = `Mit +${inputs.ma200DistancePct.toFixed(1)}% über der 200-DMA ist der übergeordnete Aufwärtstrend aktiv. Willer & Saunders zeigen, dass Long-Positionen über der 200-DMA den Drawdown historisch halbieren.`;
+      } else if (inputs.ma200DistancePct > -6) {
+        maStatus = 'Unter 200-DMA';
+        maTone = 'bear';
+        maText = `Der Index notiert ${inputs.ma200DistancePct.toFixed(1)}% unter der 200-DMA. Laut Buch ist das ein klares Risikomanagement-Warnsignal, bei dem man aggressive Longs stärker filtern sollte.`;
+      } else {
+        maStatus = 'Tail-Risiko';
+        maTone = 'bear';
+        maText = `Mit ${inputs.ma200DistancePct.toFixed(1)}% deutlich unter der 200-DMA befindet sich der Markt im defensiven Regime. Historisch treten in dieser Zone die schmerzhaftesten Bärenmarkt-Phasen auf.`;
+      }
+
+      // 2. News-Regime
+      const regimeMap = {
+        good_is_good: {
+          label: 'Good News = Good News',
+          status: 'Bestes Umfeld',
+          tone: 'bull',
+          text: `Starke Wirtschaftsdaten (CESI/Proxy ${inputs.cesiLevel >= 0 ? '+' : ''}${inputs.cesiLevel}) werden positiv aufgenommen. Laut Buch ist dies das stärkste Aktien-Regime (aktiver IR 0.84), da Wachstum Gewinne stützt.`
+        },
+        bad_is_good: {
+          label: 'Bad News = Good News',
+          status: 'Zinsfantasie stützt',
+          tone: 'bull',
+          text: `Schwächere Konjunkturdaten werden vom Markt begrüßt, weil sie Zinssenkungsfantasie schüren (IR 0.72 im Buch). Solange keine akute Rezession droht, bleiben Dips oft gut unterstützt.`
+        },
+        good_is_bad: {
+          label: 'Good News = Bad News',
+          status: 'Zins-/Inflationsbremse',
+          tone: 'bear',
+          text: `Überraschend starke Daten (CESI/Proxy ${inputs.cesiLevel >= 0 ? '+' : ''}${inputs.cesiLevel}) schaden Tech-Werten, weil sie eine restriktivere Fed befürchten lassen. Laut Buch historisch das schwierigste Regime.`
+        },
+        recession_fear: {
+          label: 'Rezessions-Angst',
+          status: 'Wachstumssorge',
+          tone: 'bear',
+          text: `Schwache Daten werden nicht mehr als Zinshilfe, sondern als Gewinngefahr eingepreist. Laut Willer & Saunders drohen in frühen Rezessionsphasen die größten Drawdowns.`
+        }
+      };
+      const currentRegime = regimeMap[inputs.newsRegime] || regimeMap.good_is_good;
+
+      // 3. VRP / VIX
+      let vrpStatus = 'Moderates VRP', vrpTone = 'neutral', vrpText = '';
+      if (inputs.vix >= 50) {
+        vrpStatus = 'Extrem-Panik (≥50)';
+        vrpTone = 'warn';
+        vrpText = `Der VIX liegt bei ${inputs.vix}. Laut Buch warten Profis bei VIX ≥ 50 oft ab, weil ein Tag zu früh teuer wird – erst das Fallen unter 35 startet den nachhaltigen Rebound („Trade after the Trade“).`;
+      } else if (vrp >= 4) {
+        vrpStatus = 'Hohes VRP (Dip-Stütze)';
+        vrpTone = 'bull';
+        vrpText = `Der VIX (${inputs.vix}) liegt ${vrp.toFixed(1)} Punkte über der realisierten 1M-Vola (${inputs.realizedVol1m}). Der Markt preist mehr Angst ein, als stattfindet – das beste taktische Buy-the-Dip-Signal im Buch (IR ~1.1).`;
+      } else if (vrp >= 0) {
+        vrpText = `Mit +${vrp.toFixed(1)} Vol-Punkten liegt die implizite Vola leicht über der realisierten (${inputs.realizedVol1m}). Normales Umfeld ohne akute Angst-Übertreibung; bei VIX zwischen 17.5 und 21.5 ist das Sharpe historisch am schwächsten.`;
+      } else {
+        vrpStatus = 'Negatives VRP';
+        vrpTone = 'bear';
+        vrpText = `Die realisierte Vola (${inputs.realizedVol1m}) übersteigt den VIX (${inputs.vix}) um ${Math.abs(vrp).toFixed(1)} Punkte. Der Markt schwankt stärker als erwartet – typisch für instabile, nervöse Phasen.`;
+      }
+
+      // 4. Event-Tag
+      let eventStatus = 'Kein Major-Event', eventTone = 'neutral';
+      let eventText = 'Heute steht kein FOMC-, NFP- oder Zoll-Schock an. Der Markt handelt primär die laufenden Trend-, Zins- und Volatilitäts-Treiber.';
+      if (inputs.eventDay === 'fomc') {
+        eventStatus = 'FOMC-Tag';
+        eventTone = 'bull';
+        eventText = inputs.intradayEventDir === 'down'
+          ? 'FOMC-Tag mit Abwärts-Reaktion: Laut Buch haben FOMC-Tage positiven Drift (+0.16% vs. +0.03% normal), und Abwärts-Momentum am FOMC-Tag wird in den Folgetagen oft wieder aufgeholt (Fade-Kandidat).'
+          : 'FOMC-Entscheidungstag: Historisch klar aktienfreundlicher Drift (54.9% positive Tage). Nach starken Aufwärtsbewegungen gibt es im Buch tendenziell positives Follow-Through.';
+      } else if (inputs.eventDay === 'nfp') {
+        eventStatus = 'NFP-Tag';
+        eventTone = 'warn';
+        eventText = 'US-Arbeitsmarktdaten (NFP) bewegen heute vor allem die Zinsen. Laut Buch ist das erste negative NFP-Signal für Aktien oft schon zu spät zum Shorten und markiert häufiger ein Tief.';
+      } else if (inputs.eventDay === 'tariff') {
+        eventStatus = 'Zoll-/Tarif-Schock';
+        eventTone = 'bear';
+        eventText = 'Tarif-Ankündigungen wirken laut Buch (Trump 1.0 & Liberation Day 2025) am Event-Tag und in den nächsten 5–10 Tagen aktienbelastend, drehen aber oft schneller wieder als erwartet.';
+      }
+
+      // 5. Realzinsen & Term Premium
+      let ratesStatus = 'Zins-Rückenwind', ratesTone = 'bull', ratesText = '';
+      if (inputs.termPremiumSpike || inputs.realYieldTrendBps > 14) {
+        ratesStatus = 'Zins-Gegenwind';
+        ratesTone = 'bear';
+        ratesText = `10Y-Realzinsen (${inputs.realYieldTrendBps > 0 ? '+' : ''}${inputs.realYieldTrendBps} Bp/M)${inputs.termPremiumSpike ? ' und ein Term-Premium-Schock (>10 Bp)' : ''} drücken auf den Diskontsatz. Laut Buch sind Anstiege >14 Bp/M (Realzins) bzw. >10 Bp/M (Term Premium) klar negativ für Tech/QQQ.`;
+      } else if (inputs.realYieldTrendBps > 0) {
+        ratesStatus = 'Leichter Druck';
+        ratesTone = 'warn';
+        ratesText = `Realzinsen steigen moderat (+${inputs.realYieldTrendBps} Bp/M), bleiben aber unter der kritischen Buch-Schwelle von +14 Bp/Monat. Solange das Term Premium ruhig bleibt, ist der Gegenwind begrenzt.`;
+      } else {
+        ratesText = `Stabile bzw. fallende Realzinsen (${inputs.realYieldTrendBps} Bp/M) entlasten die Bewertungen im NAS100/QQQ. Laut Buch ist Bull-Flattening (fallende Langfristzinsen) das freundlichste Umfeld für Aktien.`;
+      }
+
+      // 6. Credit Canary
+      let creditStatus = 'Entspannt', creditTone = 'bull';
+      let creditText = 'High-Yield-Spreads bleiben ruhig. Ohne Kreditstress ist das Risiko eines tiefen, systemischen Abverkaufs laut Buch deutlich geringer.';
+      if (inputs.hySpreadWidening && inputs.vix >= 22) {
+        creditStatus = 'ALARM (Aktiv)';
+        creditTone = 'bear';
+        creditText = `Credit Canary aktiv: HY-Spreads weiten sich bei erhöhtem VIX (${inputs.vix}) aus. Laut Willer & Saunders ist diese Kombination das zuverlässigste Warnsignal für tiefere S&P/Nasdaq-Pullbacks.`;
+      } else if (inputs.hySpreadWidening) {
+        creditStatus = 'Frühwarnung';
+        creditTone = 'warn';
+        creditText = 'HY-Spreads weiten sich bereits aus, obwohl der VIX noch moderat ist. Kreditmärkte reagieren im Buch oft Monate vor Aktien auf entstehenden Stress – erhöhte Wachsamkeit bei Longs.';
+      }
+
+      // 7. Fed Bankreserven
+      let liqStatus = 'Neutral', liqTone = 'neutral';
+      let liqText = 'Die Bankreserven bei der Fed laufen im 4-Wochen-Vergleich seitwärts. Weder klarer Liquiditäts-Schub noch Entzug.';
+      if (inputs.bankReservesTrend === 'up') {
+        liqStatus = 'Rückenwind';
+        liqTone = 'bull';
+        liqText = 'Steigende Fed-Bankreserven (4W-Trend) liefern Liquiditäts-Rückenwind. Laut Buch erzielen US-Aktien in dieser Phase einen aktiven IR von über 1.0 – besonders relevant für Tech/NDX.';
+      } else if (inputs.bankReservesTrend === 'down') {
+        liqStatus = 'Liquiditäts-Entzug';
+        liqTone = 'bear';
+        liqText = 'Fallende Bankreserven bremsen Risiko-Assets: Im Buch fällt der Aktien-IR in diesen Phasen Richtung Null, während der US-Dollar (DXY) tendenziell zulegt.';
+      }
+
+      // Dynamisches Fazit
+      const topBull = [...bias.breakdown]
+        .sort((a, b) => b.score * b.weight - a.score * a.weight)
+        .filter((x) => x.score >= 25)
+        .slice(0, 2)
+        .map((x) => x.label);
+      const topBear = [...bias.breakdown]
+        .sort((a, b) => a.score * a.weight - b.score * b.weight)
+        .filter((x) => x.score <= -25)
+        .slice(0, 2)
+        .map((x) => x.label);
+
+      let conclusion = '';
+      if (bias.tone === 'bull') {
+        conclusion = `Die Makro-Lage spricht heute für eine bullishe Grundtendenz (${topBull.length ? 'getragen von ' + topBull.join(' & ') : 'breite Unterstützung'}).`;
+        conclusion += topBear.length ? ` Bremsend wirken lediglich ${topBear.join(' & ')}.` : ' Aktuell bremsen keine wesentlichen Makro-Gegenwinde.';
+      } else if (bias.tone === 'bear') {
+        conclusion = `Die Makro-Faktoren zeigen heute klar Gegenwind (${topBear.length ? 'getrieben von ' + topBear.join(' & ') : 'breiter Druck'}).`;
+        conclusion += topBull.length ? ` Nur ${topBull.join(' & ')} liefern noch partielle Stabilisierung.` : ' Rücksetzer sollten defensiv gehandelt werden, bis sich Vola/Credit entspannen.';
+      } else {
+        conclusion = `Gemischtes Makro-Bild ohne klaren einseitigen Vorteil: ${topBull.length ? topBull.join(' & ') + ' stützen' : 'wenig Rückenwind'}, während ${topBear.length ? topBear.join(' & ') + ' bremsen' : 'kein akuter Schock vorliegt'}. Intraday eher auf klare Levels und Bestätigung warten.`;
+      }
+
+      return {
+        ma: {
+          status: maStatus, tone: maTone, text: maText,
+          book: {
+            chapter: 'Kap. 8.8 („Winners Keep Winning“) & Kap. 15.5',
+            thresholds: '> 0% = Aufwärtstrend (IR steigt von 0.44 auf 0.69) | < 0% = Risiko reduzieren | > +12% = taktisch gedehnt.',
+            breaksWhen: 'In langen Seitwärtsphasen um die 200-DMA entstehen Fehlsignale. Nach Panik-Tiefs (VRP-Trigger) nicht zwingend auf die 200-DMA warten.'
+          }
+        },
+        regime: {
+          label: currentRegime.label, status: currentRegime.status, tone: currentRegime.tone, text: currentRegime.text,
+          book: {
+            chapter: 'Kap. 9.7 („Of Good News Bears – and Vice Versa“), Fig. 9.16–9.19',
+            thresholds: 'Good=Good (CESI > 0 & Korr > 0): IR 0.84 | Bad=Good (CESI < 0 & Korr < 0): IR 0.72 | Good=Bad: schwächstes Regime.',
+            breaksWhen: 'Nahe der Nulllinie von CESI oder Korrelation kippen Regime schnell; daher im Buch immer mit 1-Tages-Verzögerung anwenden.'
+          }
+        },
+        vrp: {
+          value: vrp, status: vrpStatus, tone: vrpTone, text: vrpText,
+          book: {
+            chapter: 'Kap. 9.2 („Bottom Watching“) & Kap. 15.6',
+            thresholds: 'VRP > +2σ = stärkstes Dip-Signal (IR 1.1 vs. VIX 0.58) | VIX < 12 = Sharpe > 1 | VIX 17.5–21.5 = schwächstes Band | VIX > 50 → < 35 = Rebound.',
+            breaksWhen: 'Zu Beginn einer echten Rezession oder Systemkrise bleibt realisierte Volatilität persistent hoch und frisst den VRP-Puffer auf.'
+          }
+        },
+        event: {
+          status: eventStatus, tone: eventTone, text: eventText,
+          book: {
+            chapter: 'Kap. 9.8 („FOMC Effect“), Kap. 4.3 („Tariffs“), Kap. 6.2 & 6.3',
+            thresholds: 'FOMC-Tage: +0.16% Schnitt, 54.9% Trefferquote; Down-Moves oft 10–12d gefadet | Zölle: 1–10d negativ, danach oft Erholung.',
+            breaksWhen: 'Wenn ein FOMC-Entscheid oder Zoll-Schock eine strukturelle Neubewertung des Wachstums-/Inflationszyklus auslöst.'
+          }
+        },
+        rates: {
+          status: ratesStatus, tone: ratesTone, text: ratesText,
+          book: {
+            chapter: 'Kap. 8.3 („Equities and the Fed“), Fig. 8.9–8.12',
+            thresholds: 'Realzins-Niveau > 1.8% = gelbes Licht | 1M-Anstieg > +14 Bp = klar negativ | Kim-Wright Term Premium > +10 Bp/M = IR -0.20.',
+            breaksWhen: 'In frühen Erholungen aus negativen Realzinsen (z. B. 2009–2014) steigen Aktien trotz steigender Realzinsen weiter.'
+          }
+        },
+        credit: {
+          status: creditStatus, tone: creditTone, text: creditText,
+          book: {
+            chapter: 'Kap. 11.9 („The Credit Canary“), Fig. 11.18 & 11.20',
+            thresholds: 'VIX-Sprung (≥ 3 Punkte) + HY-Spreads weiter als vor 6 Monaten = Risiko-Reduktions-Trigger (hebt SPX-IR auf 0.94).',
+            breaksWhen: 'Wenn ein Ausverkauf rein durch das Platzen einer Tech-/Bewertungsblase ohne Kreditstress entsteht (z. B. 2000).'
+          }
+        },
+        liq: {
+          status: liqStatus, tone: liqTone, text: liqText,
+          book: {
+            chapter: 'Kap. 8.5 („Equities and Liquidity“), Fig. 8.23 & 8.24',
+            thresholds: '4W-MA der Fed-Bankreserven > 0: SPX-IR > 1.0 | < 0: SPX-IR ~0, DXY-IR 0.84.',
+            breaksWhen: 'Steuertermine (April) oder Quartalsenden verzerren wöchentliche Reserven kurzfristig. TGA und Reverse Repo allein sind laut Buch wenig aussagekräftig.'
+          }
+        },
+        conclusion
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERING DER UI-KOMPONENTEN & CHARTS
+    // =========================================================================
+    function buildInsightCardHtml({ id, title, subValue, liveValue, status, tone, text, book, extraHtml = '' }) {
+      const isOpen = state.expandedCards.has(id);
+      return `
+        <article class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-semibold text-white">${escapeHtml(title)}</h3>
+                ${subValue ? `<div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(subValue)}</div>` : ''}
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full border shrink-0 ${getToneClasses(tone)}">
+                ${escapeHtml(status)}
+              </span>
+            </div>
+
+            <div class="text-2xl font-bold tracking-tight text-sky-300">${escapeHtml(liveValue)}</div>
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(text)}</p>
+            ${extraHtml}
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80">
+            <button
+              type="button"
+              data-accordion="${id}"
+              class="accordion-btn w-full flex items-center justify-between text-xs text-slate-400 hover:text-sky-300 transition py-1"
+            >
+              <span class="font-medium">Buch-Hintergrund &amp; Ausnahmen</span>
+              <span>${isOpen ? '▲' : '▼'}</span>
+            </button>
+            <div class="${isOpen ? '' : 'hidden'} mt-2.5 bg-slate-950/90 border border-slate-800 rounded-xl p-3 space-y-2 text-xs text-slate-300">
+              <div><span class="text-sky-400 font-semibold">Quelle: </span>${escapeHtml(book.chapter)}</div>
+              <div><span class="text-emerald-400 font-semibold">Schwellenwerte: </span>${escapeHtml(book.thresholds)}</div>
+              <div><span class="text-amber-400 font-semibold">Wann bricht die Regel? </span>${escapeHtml(book.breaksWhen)}</div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function syncEditorFields() {
+      const i = state.inputs;
+      document.getElementById('ed-instrument').value = i.instrument;
+      document.getElementById('ed-spot').value = i.spotPrice;
+      document.getElementById('ed-ma200').value = i.ma200DistancePct;
+      document.getElementById('ed-vix').value = i.vix;
+      document.getElementById('ed-rv1m').value = i.realizedVol1m;
+      document.getElementById('ed-ry').value = i.realYieldTrendBps;
+      document.getElementById('ed-cesi').value = i.cesiLevel;
+      document.getElementById('ed-regime').value = i.newsRegime;
+      document.getElementById('ed-reserves').value = i.bankReservesTrend;
+      document.getElementById('ed-event').value = i.eventDay;
+      document.getElementById('ed-evdir').value = i.intradayEventDir;
+      document.getElementById('ed-hy').checked = i.hySpreadWidening;
+      document.getElementById('ed-tp').checked = i.termPremiumSpike;
+      document.getElementById('ed-notes').value = i.notes || '';
+    }
+
+    function renderCharts(inputs, bias, briefing) {
+      if (typeof Chart === 'undefined') return;
+
+      // 1) Volatilitäts-Chart (VIX vs. RV1M vs. VRP)
+      const volCanvas = document.getElementById('vol-chart');
+      if (volCanvas) {
+        if (volChartInstance) volChartInstance.destroy();
+        const vrpVal = Number(briefing.vrp.value.toFixed(1));
+        volChartInstance = new Chart(volCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['VIX (Impl.)', 'RV 1M (Real.)', 'VRP Diff'],
+            datasets: [
+              {
+                data: [Number(inputs.vix.toFixed(1)), Number(inputs.realizedVol1m.toFixed(1)), vrpVal],
+                backgroundColor: ['#38bdf8', '#818cf8', vrpVal >= 0 ? '#34d399' : '#fb7185'],
+                borderRadius: 6,
+                maxBarThickness: 44
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+              y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8', font: { size: 11 } } }
+            }
+          }
+        });
+      }
+
+      // 2) Makro-Kräfte-Profil (-100 bis +100)
+      const drvCanvas = document.getElementById('driver-chart');
+      if (drvCanvas) {
+        if (driverChartInstance) driverChartInstance.destroy();
+        driverChartInstance = new Chart(drvCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: bias.breakdown.map((b) => b.label),
+            datasets: [
+              {
+                data: bias.breakdown.map((b) => b.score),
+                backgroundColor: bias.breakdown.map((b) =>
+                  b.score > 15 ? '#34d399' : b.score < -15 ? '#fb7185' : '#94a3b8'
+                ),
+                borderRadius: 5,
+                barThickness: 16
+              }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                min: -100,
+                max: 100,
+                grid: { color: '#1e293b' },
+                ticks: { color: '#94a3b8', font: { size: 11 } }
+              },
+              y: {
+                grid: { display: false },
+                ticks: { color: '#e2e8f0', font: { size: 11 } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function renderAll() {
+      const inputs = state.inputs;
+      const bias = computeMacroBias(inputs);
+      const briefing = buildBookBriefing(inputs, bias);
+
+      // Rohdaten-Streifen
+      document.getElementById('raw-instrument').textContent = inputs.instrument;
+      document.getElementById('raw-sync-time').textContent = state.lastSyncTime
+        ? `Sync-Stand: ${state.lastSyncTime}`
+        : 'Standard-/Manuelle Werte aktiv';
+
+      const rawItems = [
+        { k: 'Spot-Kurs', v: inputs.spotPrice.toLocaleString('de-CH') },
+        { k: '200-DMA Dist.', v: `${inputs.ma200DistancePct > 0 ? '+' : ''}${inputs.ma200DistancePct.toFixed(1)}%` },
+        { k: 'VIX / RV1M', v: `${inputs.vix} / ${inputs.realizedVol1m}` },
+        { k: 'Realzins (1M)', v: `${inputs.realYieldTrendBps > 0 ? '+' : ''}${inputs.realYieldTrendBps} Bp` },
+        { k: 'Credit Canary', v: inputs.hySpreadWidening ? 'Widening' : 'Ruhig' },
+        { k: 'Fed Reserven', v: inputs.bankReservesTrend.toUpperCase() },
+        { k: 'CESI / Event', v: `${inputs.cesiLevel > 0 ? '+' + inputs.cesiLevel : inputs.cesiLevel} / ${inputs.eventDay.toUpperCase()}` }
+      ];
+      document.getElementById('raw-strip').innerHTML = rawItems
+        .map(
+          (item) => `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+            <div class="text-slate-400">${escapeHtml(item.k)}</div>
+            <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(item.v)}</div>
+          </div>`
+        )
+        .join('');
+
+      const notesBox = document.getElementById('raw-notes-box');
+      if (inputs.notes && inputs.notes.trim()) {
+        notesBox.classList.remove('hidden');
+        document.getElementById('raw-notes-text').textContent = inputs.notes;
+      } else {
+        notesBox.classList.add('hidden');
+      }
+
+      // Thema 1: Markt-Regime & Trend
+      const maMarkerPct = Math.max(0, Math.min(100, ((inputs.ma200DistancePct + 15) / 35) * 100));
+      const maScaleHtml = `
+        <div class="pt-2 space-y-1.5">
+          <div class="flex justify-between text-[10px] text-slate-400">
+            <span>-15% (Tail)</span>
+            <span>0% (200-DMA)</span>
+            <span>+12% (Gedehnt)</span>
+            <span>+20%</span>
+          </div>
+          <div class="relative h-3 rounded-full overflow-hidden flex bg-slate-800">
+            <div class="h-full bg-rose-600/70" style="width: 25.7%"></div>
+            <div class="h-full bg-amber-600/60" style="width: 17.1%"></div>
+            <div class="h-full bg-emerald-500/70" style="width: 34.3%"></div>
+            <div class="h-full bg-amber-400/70" style="width: 22.9%"></div>
+            <div class="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_8px_#fff]" style="left: calc(${maMarkerPct}% - 2px)"></div>
+          </div>
+        </div>
+      `;
+
+      const quadrants = [
+        { id: 'good_is_good', title: 'Good = Good', sub: 'IR 0.84 (Top)' },
+        { id: 'good_is_bad', title: 'Good = Bad', sub: 'Zins-Bremse' },
+        { id: 'bad_is_good', title: 'Bad = Good', sub: 'IR 0.72 (Fed-Hilfe)' },
+        { id: 'recession_fear', title: 'Rezessions-Angst', sub: 'Risiko-Off' }
+      ];
+      const quadrantHtml = `
+        <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+          ${quadrants
+            .map((q) => {
+              const active = inputs.newsRegime === q.id;
+              return `
+                <div class="rounded-xl px-2.5 py-2 border ${
+                  active
+                    ? 'bg-sky-500/20 border-sky-400 text-white font-semibold'
+                    : 'bg-slate-950/70 border-slate-800 text-slate-500'
+                }">
+                  <div>${q.title}</div>
+                  <div class="text-[10px] opacity-80">${q.sub}</div>
+                </div>`;
+            })
+            .join('')}
+        </div>
+      `;
+
+      document.getElementById('group-regime').innerHTML =
+        buildInsightCardHtml({
+          id: 'card-ma',
+          title: '200-Tage-Linie (200-DMA Trend-Filter)',
+          subValue: `Referenzkurs: ${inputs.spotPrice.toLocaleString('de-CH')}`,
+          liveValue: `${inputs.ma200DistancePct > 0 ? '+' : ''}${inputs.ma200DistancePct.toFixed(1)}%`,
+          status: briefing.ma.status,
+          tone: briefing.ma.tone,
+          text: briefing.ma.text,
+          book: briefing.ma.book,
+          extraHtml: maScaleHtml
+        }) +
+        buildInsightCardHtml({
+          id: 'card-regime',
+          title: 'News-Regime & Daten-Überraschungen (CESI)',
+          subValue: `CESI / Makro-Proxy: ${inputs.cesiLevel > 0 ? '+' : ''}${inputs.cesiLevel}`,
+          liveValue: briefing.regime.label,
+          status: briefing.regime.status,
+          tone: briefing.regime.tone,
+          text: briefing.regime.text,
+          book: briefing.regime.book,
+          extraHtml: quadrantHtml
+        });
+
+      // Thema 2: Volatilität, Panik & Events
+      const volCanvasHtml = `
+        <div class="relative h-40 w-full pt-2">
+          <canvas id="vol-chart"></canvas>
+        </div>
+      `;
+      document.getElementById('group-vol').innerHTML =
+        buildInsightCardHtml({
+          id: 'card-vrp',
+          title: 'Volatility Risk Premium (VIX vs. 1M Realized Vol)',
+          subValue: `VIX: ${inputs.vix} | 1M Realized Vol: ${inputs.realizedVol1m}`,
+          liveValue: `${briefing.vrp.value > 0 ? '+' : ''}${briefing.vrp.value.toFixed(1)} Vol-Pts`,
+          status: briefing.vrp.status,
+          tone: briefing.vrp.tone,
+          text: briefing.vrp.text,
+          book: briefing.vrp.book,
+          extraHtml: volCanvasHtml
+        }) +
+        buildInsightCardHtml({
+          id: 'card-event',
+          title: 'Event-Follow-Through (FOMC / NFP / Zölle)',
+          subValue: `Intraday-Reaktion: ${inputs.intradayEventDir}`,
+          liveValue: inputs.eventDay === 'none' ? 'Normaler Handelstag' : inputs.eventDay.toUpperCase(),
+          status: briefing.event.status,
+          tone: briefing.event.tone,
+          text: briefing.event.text,
+          book: briefing.event.book
+        });
+
+      // Thema 3: Zinsen, Credit & Liquidität
+      document.getElementById('group-rates').innerHTML =
+        buildInsightCardHtml({
+          id: 'card-rates',
+          title: '10Y Realzinsen & Term Premium',
+          subValue: `Term-Premium-Schock (>10 Bp): ${inputs.termPremiumSpike ? 'JA' : 'Nein'}`,
+          liveValue: `${inputs.realYieldTrendBps > 0 ? '+' : ''}${inputs.realYieldTrendBps} Bp / 1M`,
+          status: briefing.rates.status,
+          tone: briefing.rates.tone,
+          text: briefing.rates.text,
+          book: briefing.rates.book
+        }) +
+        buildInsightCardHtml({
+          id: 'card-credit',
+          title: 'Credit Canary (HY-Spreads + VIX)',
+          subValue: `VIX-Kontext: ${inputs.vix} (Schwelle ≥ 22)`,
+          liveValue: inputs.hySpreadWidening ? 'Spreads weiten sich aus' : 'Spreads stabil',
+          status: briefing.credit.status,
+          tone: briefing.credit.tone,
+          text: briefing.credit.text,
+          book: briefing.credit.book
+        }) +
+        buildInsightCardHtml({
+          id: 'card-liq',
+          title: 'Fed Bankreserven (4W-Liquidität)',
+          subValue: 'Wöchentliche Fed-Bilanz (WRESBAL)',
+          liveValue:
+            inputs.bankReservesTrend === 'up'
+              ? 'Steigend'
+              : inputs.bankReservesTrend === 'down'
+                ? 'Fallend'
+                : 'Seitwärts',
+          status: briefing.liq.status,
+          tone: briefing.liq.tone,
+          text: briefing.liq.text,
+          book: briefing.liq.book
+        });
+
+      // Warnungen
+      const warnBox = document.getElementById('warnings-box');
+      if (bias.warnings.length > 0) {
+        warnBox.classList.remove('hidden');
+        document.getElementById('warnings-list').innerHTML = bias.warnings
+          .map((w) => `<li>${escapeHtml(w)}</li>`)
+          .join('');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      // Kompaktes Fazit ganz unten
+      const footer = document.getElementById('conclusion-footer');
+      footer.className =
+        'rounded-2xl p-5 border flex flex-col md:flex-row md:items-center md:justify-between gap-4 ' +
+        (bias.tone === 'bull'
+          ? 'bg-emerald-950/30 border-emerald-700/60'
+          : bias.tone === 'bear'
+            ? 'bg-rose-950/30 border-rose-700/60'
+            : 'bg-slate-900 border-slate-700');
+
+      const iconColor = bias.tone === 'bull' ? 'text-emerald-400' : bias.tone === 'bear' ? 'text-rose-400' : 'text-amber-400';
+      const iconPath =
+        bias.tone === 'bull'
+          ? 'M23 6l-9.5 9.5-5-5L1 18'
+          : bias.tone === 'bear'
+            ? 'M23 18l-9.5-9.5-5 5L1 6'
+            : 'M5 12h14';
+      document.getElementById('conclusion-icon').innerHTML = `
+        <svg class="w-5 h-5 ${iconColor}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="${iconPath}" />
+        </svg>`;
+      document.getElementById('conclusion-score').textContent = `${bias.score > 0 ? '+' : ''}${bias.score} — ${bias.label}`;
+      document.getElementById('conclusion-conf').textContent = `Konfidenz ${bias.confidence}%`;
+      document.getElementById('conclusion-text').textContent = briefing.conclusion;
+
+      // Akkordeon-Listener binden
+      document.querySelectorAll('.accordion-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-accordion');
+          if (state.expandedCards.has(id)) state.expandedCards.delete(id);
+          else state.expandedCards.add(id);
+          renderAll();
+        });
+      });
+
+      // Charts zeichnen (nur wenn Tab 1 sichtbar ist)
+      if (state.activeTab === 'bias') {
+        renderCharts(inputs, bias, briefing);
+      }
+
+      // Journal-Zähler & Liste aktualisieren
+      renderJournal();
+    }
+
+    function renderMatrix() {
+      document.getElementById('matrix-body').innerHTML = BOOK_INDICATORS.map(
+        (ind) => `
+        <tr class="align-top">
+          <td class="py-3.5 pr-4 font-medium text-white">${escapeHtml(ind.name)}</td>
+          <td class="py-3.5 px-4 text-sky-300 whitespace-nowrap">${escapeHtml(ind.suitability)}</td>
+          <td class="py-3.5 px-4 text-slate-300 whitespace-nowrap">${escapeHtml(ind.horizon)}</td>
+          <td class="py-3.5 px-4 font-semibold text-emerald-400">${ind.score}/100</td>
+          <td class="py-3.5 pl-4 text-slate-300 text-xs">${escapeHtml(ind.rule)}</td>
+        </tr>`
+      ).join('');
+    }
+
+    function renderJournal() {
+      document.getElementById('journal-count').textContent = state.journal.length;
+      const csvBtn = document.getElementById('btn-export-csv');
+      csvBtn.disabled = state.journal.length === 0;
+
+      const list = document.getElementById('journal-list');
+      if (state.journal.length === 0) {
+        list.innerHTML = `<p class="text-sm text-slate-400 py-8 text-center">Noch keine Einträge gespeichert. Klicke unten auf „Im Journal speichern“.</p>`;
+        return;
+      }
+
+      list.innerHTML = state.journal
+        .map((entry) => {
+          const color = entry.score >= 25 ? 'text-emerald-400' : entry.score <= -25 ? 'text-rose-400' : 'text-amber-400';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-sm">
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs text-slate-400">${escapeHtml(entry.date)}</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-200">${escapeHtml(entry.instrument)}</span>
+                  <span class="text-xs font-bold ${color}">${entry.score > 0 ? '+' + entry.score : entry.score} (${escapeHtml(entry.label)})</span>
+                  <span class="text-xs text-slate-400">Konfidenz ${entry.confidence}%</span>
+                </div>
+                ${entry.notes ? `<p class="text-xs text-slate-300">${escapeHtml(entry.notes)}</p>` : ''}
+              </div>
+              <button
+                type="button"
+                data-del-id="${entry.id}"
+                class="del-journal-btn self-end sm:self-center px-2.5 py-1 rounded-lg text-xs text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition"
+              >
+                Löschen
+              </button>
+            </div>`;
+        })
+        .join('');
+
+      document.querySelectorAll('.del-journal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = Number(btn.getAttribute('data-del-id'));
+          state.journal = state.journal.filter((x) => x.id !== id);
+          try {
+            localStorage.setItem('macro_bias_journal_v1', JSON.stringify(state.journal));
+          } catch {}
+          renderJournal();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. AUTO-SYNC & JSON-VERARBEITUNG
+    // =========================================================================
+    function applyJsonPayload(data, sourceLabel) {
+      if (!data || typeof data !== 'object') throw new Error('Ungültiges JSON-Format.');
+      const prev = state.inputs;
+      state.inputs = {
+        instrument: typeof data.instrument === 'string' ? data.instrument : prev.instrument,
+        spotPrice: typeof data.spotPrice === 'number' ? data.spotPrice : prev.spotPrice,
+        ma200DistancePct: typeof data.ma200DistancePct === 'number' ? data.ma200DistancePct : prev.ma200DistancePct,
+        vix: typeof data.vix === 'number' ? data.vix : prev.vix,
+        realizedVol1m: typeof data.realizedVol1m === 'number' ? data.realizedVol1m : prev.realizedVol1m,
+        realYieldTrendBps: typeof data.realYieldTrendBps === 'number' ? data.realYieldTrendBps : prev.realYieldTrendBps,
+        termPremiumSpike: typeof data.termPremiumSpike === 'boolean' ? data.termPremiumSpike : prev.termPremiumSpike,
+        hySpreadWidening: typeof data.hySpreadWidening === 'boolean' ? data.hySpreadWidening : prev.hySpreadWidening,
+        bankReservesTrend: ['up', 'flat', 'down'].includes(data.bankReservesTrend) ? data.bankReservesTrend : prev.bankReservesTrend,
+        cesiLevel: typeof data.cesiLevel === 'number' ? data.cesiLevel : prev.cesiLevel,
+        newsRegime: ['good_is_good', 'good_is_bad', 'bad_is_good', 'recession_fear'].includes(data.newsRegime)
+          ? data.newsRegime
+          : prev.newsRegime,
+        eventDay: ['none', 'fomc', 'nfp', 'tariff'].includes(data.eventDay) ? data.eventDay : prev.eventDay,
+        intradayEventDir: ['neutral', 'up', 'down'].includes(data.intradayEventDir) ? data.intradayEventDir : prev.intradayEventDir,
+        notes: typeof data.notes === 'string' ? data.notes : prev.notes
+      };
+      state.lastSyncTime = data.updatedAt || new Date().toLocaleString('de-CH');
+      const badge = document.getElementById('last-sync-badge');
+      badge.textContent = `Letzter Sync: ${state.lastSyncTime}`;
+      badge.classList.remove('hidden');
+      setLiveStatus(`Automatisch synchronisiert (${sourceLabel}) — Stand: ${state.lastSyncTime}`);
+      syncEditorFields();
+      renderAll();
+    }
+
+    async function fetchAutoFeed(targetUrl = state.feedUrl, silent = false) {
+      const cleanUrl = (targetUrl || './bias_latest.json').trim();
+      const icon = document.getElementById('icon-refresh');
+      if (icon) icon.classList.add('animate-spin');
+      setLiveStatus(`Lade Makro-Feed (${cleanUrl})...`);
+
+      try {
+        const sep = cleanUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${cleanUrl}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        applyJsonPayload(payload, cleanUrl === './bias_latest.json' ? 'GitHub Repo' : 'Feed-URL');
+        if (!silent) showToast('Tages-Daten erfolgreich aktualisiert.');
+      } catch (err) {
+        setLiveStatus(`Hinweis: ${cleanUrl} nicht erreichbar (${err.message}). Standardwerte aktiv — du kannst Werte manuell anpassen oder Test-Sync nutzen.`);
+        if (!silent) showToast('Feed nicht erreichbar – URL oder GitHub Action prüfen.');
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+
+    // =========================================================================
+    // 6. EVENT-LISTENER & INITIALISIERUNG
+    // =========================================================================
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-tab');
+          state.activeTab = target;
+          document.querySelectorAll('.tab-btn').forEach((b) => {
+            const active = b.getAttribute('data-tab') === target;
+            b.className =
+              'tab-btn px-4 py-2 rounded-xl text-sm font-medium transition ' +
+              (active ? 'bg-white text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800');
+          });
+          document.getElementById('tab-bias').classList.toggle('hidden', target !== 'bias');
+          document.getElementById('tab-matrix').classList.toggle('hidden', target !== 'matrix');
+          document.getElementById('tab-journal').classList.toggle('hidden', target !== 'journal');
+          if (target === 'bias') renderAll();
+        });
+      });
+
+      // Header-Buttons
+      document.getElementById('btn-toggle-sync').addEventListener('click', () => {
+        document.getElementById('sync-panel').classList.toggle('hidden');
+      });
+
+      document.getElementById('btn-refresh').addEventListener('click', () => {
+        fetchAutoFeed(state.feedUrl, false);
+      });
+
+      document.getElementById('btn-toggle-editor').addEventListener('click', () => {
+        const ed = document.getElementById('manual-editor');
+        const isHidden = ed.classList.toggle('hidden');
+        document.getElementById('label-toggle-editor').textContent = isHidden ? 'Werte anpassen' : 'Eingabe schließen';
+      });
+
+      // Auto-Sync Panel
+      document.getElementById('btn-save-sync').addEventListener('click', () => {
+        state.feedUrl = document.getElementById('input-feed-url').value.trim() || './bias_latest.json';
+        state.autoLoad = document.getElementById('chk-autoload').checked;
+        try {
+          localStorage.setItem('macro_bias_feed_url_v1', state.feedUrl);
+          localStorage.setItem('macro_bias_autoload_v1', String(state.autoLoad));
+        } catch {}
+        fetchAutoFeed(state.feedUrl, false);
+      });
+
+      document.getElementById('btn-import-json').addEventListener('click', () => {
+        document.getElementById('input-json-file').click();
+      });
+
+      document.getElementById('input-json-file').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            applyJsonPayload(parsed, file.name);
+            showToast('JSON-Datei erfolgreich importiert.');
+          } catch (err) {
+            showToast(`JSON-Fehler: ${err.message}`);
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-demo-sync').addEventListener('click', () => {
+        applyJsonPayload(
+          {
+            updatedAt: new Date().toLocaleString('de-CH'),
+            instrument: 'MNQ1 / NAS100 / QQQ',
+            spotPrice: 21685.5,
+            ma200DistancePct: 7.2,
+            vix: 16.4,
+            realizedVol1m: 11.8,
+            realYieldTrendBps: -6,
+            termPremiumSpike: false,
+            hySpreadWidening: false,
+            bankReservesTrend: 'up',
+            cesiLevel: 24,
+            newsRegime: 'good_is_good',
+            eventDay: 'none',
+            intradayEventDir: 'neutral',
+            notes: 'Auto-Sync Test: Positiver VRP (+4.6), steigende Bankreserven, keine Credit-Warnung.'
+          },
+          'Demo-Pipeline'
+        );
+        showToast('Demo-Daten geladen.');
+      });
+
+      // Manueller Editor (Live-Update bei jeder Eingabe)
+      const bindInput = (id, key, parser = (v) => v) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          state.inputs[key] = parser(e.target.value);
+          renderAll();
+        });
+      };
+      const bindCheck = (id, key) => {
+        document.getElementById(id).addEventListener('change', (e) => {
+          state.inputs[key] = e.target.checked;
+          renderAll();
+        });
+      };
+
+      bindInput('ed-instrument', 'instrument');
+      bindInput('ed-spot', 'spotPrice', (v) => parseFloat(v) || 0);
+      bindInput('ed-ma200', 'ma200DistancePct', (v) => parseFloat(v) || 0);
+      bindInput('ed-vix', 'vix', (v) => parseFloat(v) || 0);
+      bindInput('ed-rv1m', 'realizedVol1m', (v) => parseFloat(v) || 0);
+      bindInput('ed-ry', 'realYieldTrendBps', (v) => parseFloat(v) || 0);
+      bindInput('ed-cesi', 'cesiLevel', (v) => parseFloat(v) || 0);
+      bindInput('ed-regime', 'newsRegime');
+      bindInput('ed-reserves', 'bankReservesTrend');
+      bindInput('ed-event', 'eventDay');
+      bindInput('ed-evdir', 'intradayEventDir');
+      bindInput('ed-notes', 'notes');
+      bindCheck('ed-hy', 'hySpreadWidening');
+      bindCheck('ed-tp', 'termPremiumSpike');
+
+      document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+        state.inputs = { ...DEFAULT_INPUTS };
+        syncEditorFields();
+        renderAll();
+        showToast('Auf Standardwerte zurückgesetzt.');
+      });
+
+      // Journal speichern & CSV-Export
+      document.getElementById('btn-save-journal').addEventListener('click', () => {
+        const bias = computeMacroBias(state.inputs);
+        const entry = {
+          id: Date.now(),
+          date: new Date().toLocaleString('de-CH'),
+          instrument: state.inputs.instrument,
+          score: bias.score,
+          label: bias.label,
+          confidence: bias.confidence,
+          spotPrice: state.inputs.spotPrice,
+          vix: state.inputs.vix,
+          vrp: Number(bias.vrp.toFixed(1)),
+          notes: state.inputs.notes
+        };
+        state.journal = [entry, ...state.journal].slice(0, 60);
+        try {
+          localStorage.setItem('macro_bias_journal_v1', JSON.stringify(state.journal));
+        } catch {}
+        renderJournal();
+        showToast('Tages-Bias im Journal gespeichert.');
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const headers = ['Datum', 'Instrument', 'BiasScore', 'Label', 'Konfidenz', 'Spot', 'VIX', 'VRP', 'Notizen'];
+        const rows = state.journal.map((j) => [
+          `"${j.date}"`,
+          `"${j.instrument}"`,
+          j.score,
+          `"${j.label}"`,
+          j.confidence,
+          j.spotPrice,
+          j.vix,
+          j.vrp,
+          `"${(j.notes || '').replace(/"/g, '""')}"`
+        ]);
+        const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nas100-macro-bias-journal-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    window.onload = function () {
+      try {
+        const savedJournal = localStorage.getItem('macro_bias_journal_v1');
+        if (savedJournal) state.journal = JSON.parse(savedJournal);
+
+        const savedUrl = localStorage.getItem('macro_bias_feed_url_v1');
+        if (savedUrl) state.feedUrl = savedUrl;
+
+        const savedAuto = localStorage.getItem('macro_bias_autoload_v1');
+        if (savedAuto !== null) state.autoLoad = savedAuto === 'true';
+      } catch {}
+
+      document.getElementById('input-feed-url').value = state.feedUrl;
+      document.getElementById('chk-autoload').checked = state.autoLoad;
+
+      renderMatrix();
+      syncEditorFields();
+      bindEvents();
+      renderAll();
+
+      if (state.autoLoad) {
+        fetchAutoFeed(state.feedUrl, true);
+      } else {
+        setLiveStatus('Auto-Sync pausiert — klicke auf „Daten laden“ zum Aktualisieren.');
+      }
+    };
+  </script>
+</body>
+</html>
